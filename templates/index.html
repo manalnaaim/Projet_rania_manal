@@ -1,0 +1,1074 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent DBA — Analyse et Optimisation SQL</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    margin: 0;
+    background: #0f172a;
+    color: #e2e8f0;
+}
+
+header {
+    background: #1e293b;
+    padding: 1rem 2rem;
+    border-bottom: 2px solid #38bdf8;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    color: #38bdf8;
+}
+
+.navbar {
+    display: flex;
+    gap: .45rem;
+    flex-wrap: wrap;
+    margin-top: .9rem;
+}
+
+.navbar a {
+    color: #cbd5e1;
+    text-decoration: none;
+    background: #0f172a;
+    padding: .55rem .8rem;
+    border-radius: 6px;
+    font-size: .9rem;
+}
+
+.navbar a:hover {
+    background: #334155;
+    color: #38bdf8;
+}
+
+main {
+    max-width: 1150px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+section {
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid #334155;
+}
+
+h2 {
+    margin-top: 0;
+    color: #38bdf8;
+    font-size: 1.1rem;
+}
+
+h3 {
+    color: #bae6fd;
+    font-size: 1rem;
+}
+
+textarea, input {
+    width: 100%;
+    padding: .75rem;
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    font: .95rem Consolas, monospace;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+button {
+    background: #38bdf8;
+    color: #0f172a;
+    border: 0;
+    padding: .7rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: .75rem;
+}
+
+button:hover { background: #0ea5e9; }
+
+button:disabled {
+    background: #475569;
+    cursor: wait;
+}
+
+.logout {
+    background: #7f1d1d;
+    color: white;
+    margin: 0;
+}
+
+.badge {
+    display: inline-block;
+    padding: .2rem .6rem;
+    border-radius: 4px;
+    font-size: .8rem;
+    font-weight: 600;
+    background: #334155;
+}
+
+.ok {
+    background: #166534;
+    color: #dcfce7;
+}
+
+.slow {
+    background: #991b1b;
+    color: #fee2e2;
+}
+
+.report {
+    background: #0f172a;
+    padding: 1rem;
+    border-radius: 6px;
+    font: .85rem Consolas, monospace;
+    white-space: pre-wrap;
+    overflow: auto;
+    border-left: 4px solid #38bdf8;
+    margin-top: 1rem;
+}
+
+.index-sql {
+    background: #1a2e05;
+    border-left: 4px solid #84cc16;
+    padding: .75rem;
+    margin: .5rem 0;
+    border-radius: 4px;
+    font: .85rem Consolas, monospace;
+}
+
+.tables-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.table-chip {
+    background: #334155;
+    padding: .7rem;
+    border-radius: 5px;
+    font-size: .85rem;
+    min-width: 180px;
+}
+
+.error {
+    background: #7f1d1d;
+    padding: 1rem;
+    border-radius: 6px;
+    margin-top: 1rem;
+    white-space: pre-wrap;
+}
+
+.success {
+    background: #14532d;
+    padding: 1rem;
+    border-radius: 6px;
+    margin-top: 1rem;
+}
+
+.tabs {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.tab {
+    padding: .55rem .9rem;
+    background: #334155;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.tab.active {
+    background: #38bdf8;
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.muted {
+    color: #94a3b8;
+    font-size: .85rem;
+}
+
+.upload {
+    border: 2px dashed #38bdf8;
+    border-radius: 8px;
+    padding: 1.3rem;
+    text-align: center;
+    background: #0f172a;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: .8rem;
+    font-size: .85rem;
+    display: block;
+    overflow-x: auto;
+}
+
+th, td {
+    padding: .65rem;
+    border: 1px solid #475569;
+    text-align: left;
+    white-space: nowrap;
+}
+
+th {
+    background: #334155;
+    color: #bae6fd;
+}
+
+.chat {
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+.bubble {
+    background: #1e293b;
+    padding: .8rem;
+    border-radius: 8px;
+    margin: .6rem 0;
+    white-space: pre-wrap;
+}
+
+.user {
+    background: #164e63;
+    margin-left: 12%;
+}
+
+.assistant {
+    margin-right: 8%;
+}
+
+.row {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+}
+
+.hidden { display: none; }
+
+@media(max-width:700px) {
+    header { padding: 1rem; }
+    section { padding: 1rem; }
+    .row { display: block; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="topbar">
+        <h1>🤖 Agent DBA — Analyse et Optimisation SQL</h1>
+
+        <div class="row" style="flex:0 0 auto">
+            <span class="muted">Connecté : {{ username }}</span>
+            <button class="logout" id="btn-logout">Déconnexion</button>
+        </div>
+    </div>
+
+    <nav class="navbar">
+        <a href="#import">Importer une base</a>
+        <a href="#database">Base active</a>
+        <a href="#assistant">Assistant RAG / SQL</a>
+        <a href="#diagnostic">Diagnostic SQL</a>
+    </nav>
+</header>
+
+<main>
+
+<!-- IMPORTATION -->
+<section id="import">
+    <h2>📂 Importer ma base de données</h2>
+
+    <div class="upload">
+        <p>Choisissez votre base SQLite (.db, .sqlite, .sqlite3)</p>
+
+        <input
+            type="file"
+            id="db-file"
+            accept=".db,.sqlite,.sqlite3"
+        >
+
+        <button id="btn-upload">
+            Importer et indexer avec RAG
+        </button>
+
+        <p class="muted">
+            Taille maximale configurable : 100 Mo.
+            La base importée est utilisée en lecture seule.
+        </p>
+    </div>
+
+    <div id="upload-status"></div>
+</section>
+
+<!-- BASE ACTIVE -->
+<section id="database">
+    <h2>📊 Base de données active</h2>
+
+    <div id="db-status" class="muted">
+        Chargement...
+    </div>
+
+    <div id="tables" class="tables-list" style="margin-top:.8rem"></div>
+</section>
+
+<!-- ASSISTANT -->
+<section id="assistant">
+
+    <div class="tabs">
+        <div class="tab active" data-tab="diag">
+            🔍 Diagnostic SQL
+        </div>
+
+        <div class="tab" data-tab="nl2sql">
+            💬 Assistant RAG / NL2SQL
+        </div>
+    </div>
+
+    <!-- DIAGNOSTIC -->
+    <div id="tab-diag">
+
+        <div id="diagnostic"></div>
+
+        <h2>Analyser une requête SQL</h2>
+
+        <textarea
+            id="query"
+            placeholder="SELECT * FROM commandes WHERE client_id = 42"
+        ></textarea>
+
+        <button id="btn-diag">Analyser</button>
+
+        <div id="result-diag"></div>
+
+    </div>
+
+    <!-- NL2SQL -->
+    <div id="tab-nl2sql" class="hidden">
+
+        <h2>Poser une question sur ma base</h2>
+
+        <input
+            id="question"
+            placeholder="Ex. Quels sont les 5 clients ayant passé le plus de commandes ?"
+        >
+
+        <button id="btn-nl2sql">
+            Générer et exécuter
+        </button>
+
+        <div id="result-nl2sql"></div>
+
+        <div id="chat" class="chat">
+            <div class="muted">
+                Les questions et résultats apparaîtront ici.
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+/* Protection de l'affichage HTML */
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
+
+/* Appels API */
+async function api(url, options = {}) {
+
+    const response = await fetch(url, options);
+
+    const data = await response.json().catch(() => ({
+        detail: 'Réponse serveur invalide'
+    }));
+
+    if (!response.ok) {
+        throw new Error(
+            data.detail ||
+            data.message ||
+            `Erreur HTTP ${response.status}`
+        );
+    }
+
+    return data;
+}
+
+/* Changement des onglets */
+document.querySelectorAll('.tab').forEach(tab => {
+
+    tab.onclick = () => {
+
+        document.querySelectorAll('.tab').forEach(t => {
+            t.classList.remove('active');
+        });
+
+        tab.classList.add('active');
+
+        $('tab-diag').classList.toggle(
+            'hidden',
+            tab.dataset.tab !== 'diag'
+        );
+
+        $('tab-nl2sql').classList.toggle(
+            'hidden',
+            tab.dataset.tab !== 'nl2sql'
+        );
+    };
+});
+
+/* Chargement des tables */
+async function loadTables() {
+
+    const status = $('db-status');
+    const container = $('tables');
+
+    try {
+
+        const d = await api('/api/tables');
+
+        const tables = Array.isArray(d.tables)
+            ? d.tables
+            : [];
+
+        status.textContent =
+            `Base active : ${d.db_id || 'Non définie'} — ${tables.length} table(s)`;
+
+        if (tables.length === 0) {
+
+            container.innerHTML =
+                '<p class="muted">Aucune table détectée dans cette base.</p>';
+
+            return;
+        }
+
+        container.innerHTML = tables.map(t => {
+
+            const columns = Array.isArray(t.columns)
+                ? t.columns
+                : [];
+
+            const indexes = Array.isArray(t.indexes)
+                ? t.indexes
+                : [];
+
+            const rowCount = t.row_count ?? 0;
+
+            return `
+                <div class="table-chip">
+                    📊 <b>${escapeHtml(t.name)}</b>
+                    <br>
+                    <span class="muted">
+                        ${escapeHtml(rowCount)} lignes
+                        <br>
+                        ${columns.length} colonnes
+                        <br>
+                        ${indexes.length} index
+                    </span>
+                </div>
+            `;
+
+        }).join('');
+
+    } catch (e) {
+
+        status.textContent =
+            'Impossible de charger la base : ' + e.message;
+
+        container.innerHTML = '';
+    }
+}
+
+/* Chargement initial */
+loadTables();
+
+/* IMPORTATION SQLITE */
+$('btn-upload').onclick = async () => {
+
+    const file = $('db-file').files[0];
+
+    if (!file) {
+
+        $('upload-status').innerHTML =
+            '<div class="error">Sélectionnez un fichier SQLite.</div>';
+
+        return;
+    }
+
+    const btn = $('btn-upload');
+
+    btn.disabled = true;
+    btn.textContent = 'Importation et indexation...';
+
+    const form = new FormData();
+    form.append('file', file);
+
+    try {
+
+        const d = await api('/api/upload', {
+            method: 'POST',
+            body: form
+        });
+
+        const tableNames = Array.isArray(d.tables)
+            ? d.tables
+            : [];
+
+        const ragMessage = d.rag?.message ||
+            'Importation terminée.';
+
+        const llmStatus = d.llm_available === true
+            ? 'Disponible'
+            : 'Indisponible';
+
+        $('upload-status').innerHTML = `
+            <div class="success">
+
+                <b>✅ ${escapeHtml(d.filename || file.name)}</b>
+
+                <p>${escapeHtml(ragMessage)}</p>
+
+                <p>
+                    Tables détectées :
+                    <b>${tableNames.length}</b>
+                </p>
+
+                <p>
+                    Ollama :
+                    <b>${llmStatus}</b>
+                </p>
+
+            </div>
+        `;
+
+        await loadTables();
+
+        $('db-file').value = '';
+
+    } catch (e) {
+
+        $('upload-status').innerHTML = `
+            <div class="error">
+                Erreur pendant l'importation :
+                ${escapeHtml(e.message)}
+            </div>
+        `;
+
+    } finally {
+
+        btn.disabled = false;
+        btn.textContent = 'Importer et indexer avec RAG';
+    }
+};
+
+/* DIAGNOSTIC SQL */
+$('btn-diag').onclick = async () => {
+
+    const query = $('query').value.trim();
+    const out = $('result-diag');
+
+    if (!query) {
+
+        out.innerHTML =
+            '<div class="error">Requête SQL vide.</div>';
+
+        return;
+    }
+
+    const btn = $('btn-diag');
+
+    btn.disabled = true;
+    out.textContent = 'Analyse en cours...';
+
+    try {
+
+        const d = await api('/api/diagnostic', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ query })
+        });
+
+        const suggestions = Array.isArray(d.index_suggestions)
+            ? d.index_suggestions
+            : [];
+
+        const indexes = suggestions.length
+            ? suggestions.map(s => `
+                <div class="index-sql">
+                    ${escapeHtml(s.sql)}
+                    <br>
+                    <small>→ ${escapeHtml(s.reason)}</small>
+                </div>
+            `).join('')
+            : '<p>Aucun index supplémentaire suggéré.</p>';
+
+        const isSlow = d.is_slow === true;
+
+        out.innerHTML = `
+
+            
+            <h3>Rapport du diagnostic</h3>
+
+            <div class="report">
+                ${escapeHtml(d.report || 'Aucun rapport disponible.')}
+            </div>
+
+            <h3>Index recommandés</h3>
+
+            ${indexes}
+
+            ${
+                d.llm_advice
+                ? `
+                    <h3>Conseil de l'IA</h3>
+                    <div class="report">
+                        ${escapeHtml(d.llm_advice)}
+                    </div>
+                `
+                : ''
+            }
+        `;
+
+    } catch (e) {
+
+        out.innerHTML = `
+            <div class="error">
+                ${escapeHtml(e.message)}
+            </div>
+        `;
+
+    } finally {
+
+        btn.disabled = false;
+    }
+};
+
+/* AFFICHAGE DES RESULTATS */
+function renderResults(data) {
+
+    const columns = Array.isArray(data.columns)
+        ? data.columns
+        : [];
+
+    const rows = Array.isArray(data.rows)
+        ? data.rows
+        : [];
+
+    if (columns.length === 0) {
+
+        return `
+            <p>
+                La requête ne retourne aucune colonne.
+            </p>
+            <p class="muted">
+                Temps d'exécution : ${escapeHtml(data.elapsed_ms ?? 0)} ms
+            </p>
+        `;
+    }
+
+    const head = columns.map(c => `
+        <th>${escapeHtml(c)}</th>
+    `).join('');
+
+    const body = rows.map(row => {
+
+        const values = Array.isArray(row) ? row : [];
+
+        return '<tr>' + values.map(v => `
+            <td>${escapeHtml(v)}</td>
+        `).join('') + '</tr>';
+
+    }).join('');
+
+    return `
+
+        <div class="muted">
+            ${rows.length} ligne(s) affichée(s)
+            — ${escapeHtml(data.elapsed_ms ?? 0)} ms
+        </div>
+
+        <table>
+            <thead>
+                <tr>${head}</tr>
+            </thead>
+
+            <tbody>
+                ${body}
+            </tbody>
+        </table>
+
+        ${
+            data.truncated
+            ? `
+                <p class="muted">
+                    Résultats limités aux
+                    ${escapeHtml(data.max_rows ?? '')} premières lignes.
+                </p>
+            `
+            : ''
+        }
+    `;
+}
+
+/* EXECUTION SQL */
+async function executeSQL(sql, out, contextLabel = 'SQL') {
+
+    try {
+
+        const executed = await api('/api/execute', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ sql })
+        });
+
+        out.innerHTML = `
+
+            <p>
+                <span class="badge ok">
+                    Requête exécutée
+                </span>
+            </p>
+
+            <h3>${escapeHtml(contextLabel)}</h3>
+
+            <div class="report">
+                ${escapeHtml(sql)}
+            </div>
+
+            <h3>Résultats réels de la base</h3>
+
+            ${renderResults(executed)}
+        `;
+
+        return true;
+
+    } catch (err) {
+
+        out.innerHTML = `
+
+            <div class="error">
+                <b>Erreur SQL détectée par l'agent</b>
+                <br>
+                ${escapeHtml(err.message)}
+            </div>
+
+            <h3>Requête à corriger</h3>
+
+            <div class="report">
+                ${escapeHtml(sql)}
+            </div>
+
+            <button id="btn-fix-sql">
+                🤖 Corriger avec l'agent
+            </button>
+
+            <div id="fix-result"></div>
+        `;
+
+        $('btn-fix-sql').onclick = async () => {
+
+            const fixBtn = $('btn-fix-sql');
+            const fixOut = $('fix-result');
+
+            fixBtn.disabled = true;
+            fixBtn.textContent = 'Analyse et correction...';
+
+            try {
+
+                const fixed = await api('/api/fix-sql', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sql,
+                        error: err.message
+                    })
+                });
+
+                fixOut.innerHTML = `
+
+                    <p>
+                        <span class="badge ok">
+                            Correction proposée
+                        </span>
+                    </p>
+
+                    <div class="report">
+                        ${escapeHtml(fixed.corrected_sql)}
+                    </div>
+
+                    <button id="btn-run-fixed">
+                        Exécuter la requête corrigée
+                    </button>
+                `;
+
+                $('btn-run-fixed').onclick = () => {
+
+                    executeSQL(
+                        fixed.corrected_sql,
+                        fixOut,
+                        'Requête corrigée'
+                    );
+                };
+
+            } catch (fixErr) {
+
+                fixOut.innerHTML = `
+                    <div class="error">
+                        ${escapeHtml(fixErr.message)}
+                    </div>
+                `;
+
+            } finally {
+
+                fixBtn.disabled = false;
+                fixBtn.textContent = '🤖 Corriger avec l’agent';
+            }
+        };
+
+        return false;
+    }
+}
+
+/* QUESTION EN LANGAGE NATUREL / NL2SQL */
+$('btn-nl2sql').onclick = async () => {
+
+    const question = $('question').value.trim();
+    const out = $('result-nl2sql');
+
+    if (!question) {
+
+        out.innerHTML =
+            '<div class="error">Question vide.</div>';
+
+        return;
+    }
+
+    const btn = $('btn-nl2sql');
+
+    btn.disabled = true;
+    out.textContent =
+        'Recherche RAG et génération SQL en cours...';
+
+    try {
+
+        const d = await api('/api/nl2sql', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ question })
+        });
+
+        if (d.valid !== true) {
+
+            out.innerHTML = `
+
+                <div class="error">
+                    <b>Erreur détectée pendant la génération</b>
+                    <br>
+                    ${escapeHtml(d.error || 'SQL invalide')}
+                </div>
+
+                <div class="report">
+                    ${escapeHtml(d.sql || '')}
+                </div>
+
+                <button id="btn-fix-generated">
+                    Corriger cette requête
+                </button>
+
+                <div id="generated-fix"></div>
+            `;
+
+            $('btn-fix-generated').onclick = async () => {
+
+                const area = $('generated-fix');
+
+                try {
+
+                    const fixed = await api('/api/fix-sql', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            sql: d.sql || '',
+                            error: d.error || 'Requête SQL invalide'
+                        })
+                    });
+
+                    area.innerHTML = `
+
+                        <div class="report">
+                            ${escapeHtml(fixed.corrected_sql)}
+                        </div>
+
+                        <button id="btn-run-generated">
+                            Exécuter la correction
+                        </button>
+                    `;
+
+                    $('btn-run-generated').onclick = () => {
+
+                        executeSQL(
+                            fixed.corrected_sql,
+                            area,
+                            'SQL corrigé'
+                        );
+                    };
+
+                } catch (e) {
+
+                    area.innerHTML = `
+                        <div class="error">
+                            ${escapeHtml(e.message)}
+                        </div>
+                    `;
+                }
+            };
+
+            return;
+        }
+
+        const ragContext = Array.isArray(d.rag_context)
+            ? d.rag_context
+            : [];
+
+        out.innerHTML = `
+
+            <p>
+                <span class="badge">
+                    SQL généré
+                </span>
+
+                ${
+                    d.rag_used
+                    ? '<span class="badge ok">Contexte RAG utilisé</span>'
+                    : '<span class="badge">Sans contexte RAG</span>'
+                }
+            </p>
+
+            <h3>Requête SQL générée</h3>
+
+            <div class="report">
+                ${escapeHtml(d.sql || '')}
+            </div>
+
+            <div id="execution-result"></div>
+
+            <h3>Contexte récupéré par RAG</h3>
+
+            <div class="report">
+                ${escapeHtml(
+                    ragContext.join('\n') ||
+                    'Aucun passage récupéré.'
+                )}
+            </div>
+        `;
+
+        await executeSQL(
+            d.sql,
+            $('execution-result'),
+            'SQL généré'
+        );
+
+        $('chat').innerHTML += `
+
+            <div class="bubble user">
+                <b>Vous</b>
+                <br>
+                ${escapeHtml(question)}
+            </div>
+
+            <div class="bubble assistant">
+                <b>DB Agent</b>
+                <br>
+                Analyse terminée.
+                La requête et son résultat sont affichés ci-dessus.
+            </div>
+        `;
+
+    } catch (e) {
+
+        out.innerHTML = `
+            <div class="error">
+                ${escapeHtml(e.message)}
+            </div>
+        `;
+
+    } finally {
+
+        btn.disabled = false;
+    }
+};
+
+/* DECONNEXION */
+$('btn-logout').onclick = async () => {
+
+    try {
+
+        await fetch('/api/logout', {
+            method: 'POST'
+        });
+
+    } finally {
+
+        window.location.href = '/login';
+    }
+};
+
+</script>
+
+</body>
+</html>
