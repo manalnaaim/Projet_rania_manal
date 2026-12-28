@@ -1,42 +1,30 @@
-"""Garde-fous : garantit qu'aucune requête destructive n'est exécutée."""
-import re
-import unicodedata
+"""Validation stricte : une seule requête SELECT/WITH, base en lecture seule."""
+import sqlparse
 
-FORBIDDEN_PATTERNS = [
-    r"\bDROP\s+TABLE\b", r"\bDROP\s+DATABASE\b", r"\bTRUNCATE\b",
-    r"\bDELETE\s+FROM\b(?!.*\bWHERE\b)", r"\bALTER\s+TABLE\b.*\bDROP\b",
-    r"\bUPDATE\b(?!.*\bWHERE\b)", r"\bINSERT\s+INTO\b", r"\bCREATE\s+USER\b",
-    r"\bGRANT\b", r"\bREVOKE\b",
-]
-
-
-def _normalize(query: str) -> str:
-    if query is None:
-        return ""
-    q = str(query)
-    q = "".join(ch for ch in q if unicodedata.category(ch)[0] != "C")
-    q = unicodedata.normalize("NFKC", q)
-    q = re.sub(r"\s+", " ", q).strip()
-    return q
-
-
-def is_safe(query: str) -> tuple[bool, str]:
-    q = _normalize(query)
-    print(f"[safety] longueur brute={len(str(query))} | normalisee={q[:80]!r}")
-    if not q:
-        return False, "Requete vide apres nettoyage."
-    upper = q.upper()
-    if not (upper.startswith("SELECT")
-            or upper.startswith("WITH")
-            or upper.startswith("EXPLAIN")):
-        return False, f"Seules les requetes SELECT/WITH/EXPLAIN sont autorisees. Recu : {q[:40]!r}"
-    for pattern in FORBIDDEN_PATTERNS:
-        if re.search(pattern, upper, re.IGNORECASE):
-            return False, f"Motif interdit detecte : {pattern}"
+def validate_read_query(query: str):
+    if not isinstance(query, str) or not query.strip():
+        return False, "La requête est vide."
+    statements = [s for s in sqlparse.parse(query) if str(s).strip()]
+    if len(statements) != 1:
+        return False, "Une seule requête SQL est autorisée."
+    normalized = statements[0].value.strip().rstrip(";").lstrip()
+    first = normalized.split(None, 1)[0].upper() if normalized else ""
+    if first not in {"SELECT", "WITH", "EXPLAIN"}:
+        return False, "Seules les requêtes SELECT, WITH et EXPLAIN sont autorisées."
+    # Les mots-clés d'écriture sont refusés même s'ils apparaissent après WITH.
+    tokens = sqlparse.format(normalized, strip_comments=True).upper()
+    forbidden = (
+        " INSERT ", " UPDATE ", " DELETE ", " REPLACE ", " DROP ",
+        " ALTER ", " CREATE ", " ATTACH ", " DETACH ", " VACUUM "
+    )
+    padded = " " + " ".join(tokens.split()) + " "
+    if any(word in padded for word in forbidden):
+        return False, "Une instruction de modification ou de suppression a été détectée."
+    if first == "EXPLAIN" and not normalized.upper().startswith("EXPLAIN QUERY PLAN SELECT"):
+        return False, "Seul EXPLAIN QUERY PLAN SELECT est autorisé."
     return True, "OK"
 
-
-def assert_safe(query: str) -> None:
-    safe, reason = is_safe(query)
-    if not safe:
-        raise PermissionError(f"Requete refusee : {reason}")
+def assert_safe(query):
+    ok, reason = validate_read_query(query)
+    if not ok:
+        raise PermissionError("Requête refusée : " + reason)
