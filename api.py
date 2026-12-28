@@ -559,19 +559,27 @@ async def diagnostic(data: DiagnosticRequest):
 
     try:
         report = agent.full_diagnostic(data.query)
+        analysis = report.get("analysis", {})
+        benchmark = report.get("benchmark", {})
 
         return {
             "success": True,
             "report": report.get("report"),
-            "verdict": report.get("verdict"),
-            "elapsed_ms": report.get("elapsed_ms"),
-            "is_slow": report.get("is_slow"),
-            "plan": report.get("plan"),
-            "full_scans_count": report.get("full_scans_count"),
-            "issues": report.get("issues", []),
+            "verdict": benchmark.get("verdict"),
+            "elapsed_ms": benchmark.get("elapsed_ms"),
+            "is_slow": benchmark.get("is_slow"),
+            "plan": benchmark.get("plan"),
+            "full_scans_count": len(benchmark.get("full_scans", [])),
+            "issues": analysis.get("issues", []),
             "index_suggestions": report.get("index_suggestions", []),
             "llm_advice": report.get("llm_advice")
         }
+
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=403,
+            detail=str(exc)
+        )
 
     except Exception as exc:
         raise HTTPException(

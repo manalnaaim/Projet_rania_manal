@@ -1,11 +1,9 @@
-
 """Connexion SQLite en lecture seule et introspection du schéma."""
 
 import sqlite3
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-
 
 @dataclass
 class TableInfo:
@@ -94,8 +92,6 @@ class DBConnector:
             self._read_only_authorizer
         )
 
-    @classmethod
-    
     @classmethod
     def _read_only_authorizer(
         cls, action, arg1, arg2, db_name, trigger

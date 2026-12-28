@@ -1,7 +1,10 @@
 """Authentification simple par session pour l'interface locale."""
 import os
 import secrets
+from dotenv import load_dotenv
 from fastapi import Request, HTTPException
+
+load_dotenv()
 
 APP_USERNAME = os.getenv("DB_AGENT_USERNAME", "admin")
 APP_PASSWORD = os.getenv("DB_AGENT_PASSWORD", "admin123")

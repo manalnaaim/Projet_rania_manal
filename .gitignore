@@ -1,5 +1,5 @@
-@"
 .venv/
+venv/
 __pycache__/
 *.pyc
 .env
@@ -11,5 +11,6 @@ data/qdrant/
 *.sqlite3
 .pytest_cache/
 .vscode/
-"@ | Set-Content .gitignore
+.idea/
+.DS_Store
 *_local_backup.py
